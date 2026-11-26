@@ -1,0 +1,266 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ book.title }} — BookLibrary</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+</head>
+<body>
+
+<!-- ── Navigation ──────────────────────────────────────────────────────────── -->
+<nav class="navbar navbar-expand-lg lib-navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand lib-brand" href="/">
+            <i class="bi bi-book-half lib-brand-mark"></i>BookLibrary
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav mx-auto gap-1">
+                <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                {% if user.is_authenticated %}
+                <li class="nav-item"><a class="nav-link" href="/books/">Full Library</a></li>
+                {% if user.is_staff %}
+                <li class="nav-item"><a class="nav-link" href="/admin-panel/">Admin Panel</a></li>
+                {% endif %}
+                {% endif %}
+            </ul>
+            <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+                {% if user.is_authenticated %}
+                    {% if user.is_staff %}
+                        <span class="nav-role-badge role-admin"><i class="bi bi-shield-check"></i>Admin</span>
+                    {% else %}
+                        <span class="nav-role-badge"><i class="bi bi-person-check"></i>Member</span>
+                    {% endif %}
+                    <span class="nav-user-name me-1">{{ user.first_name|default:user.username }}</span>
+                    <a href="/logout/" class="btn btn-outline-lib btn-sm">Logout</a>
+                {% else %}
+                    <a href="/login/" class="btn btn-outline-lib btn-sm">Log In</a>
+                    <a href="/register/" class="btn btn-lib btn-sm">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Breadcrumb ──────────────────────────────────────────────────────────── -->
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb lib-breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Home</a></li>
+            {% if user.is_authenticated %}
+            <li class="breadcrumb-item"><a href="/books/">Full Library</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active">{{ book.title }}</li>
+        </ol>
+    </nav>
+</div>
+
+<!-- ── Book Details ────────────────────────────────────────────────────────── -->
+<div class="container mt-3 pb-5">
+    <div class="row g-5 align-items-start">
+        <div class="col-md-4 col-lg-3">
+            <div class="detail-cover-wrap">
+                <img src="{{ book.image.url }}" alt="{{ book.title }}" class="detail-cover">
+            </div>
+        </div>
+
+        <div class="col-md-8 col-lg-9">
+            {% if book.category %}
+            <span class="book-category mb-2">{{ book.category }}</span>
+            {% endif %}
+            <h1 class="detail-title">{{ book.title }}</h1>
+            <p class="detail-author">By <strong>{{ book.author_name }}</strong></p>
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="detail-rating">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= book.rating %}
+                        <i class="bi bi-star-fill"></i>
+                        {% else %}
+                        <i class="bi bi-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                </span>
+                <span class="small" style="color: var(--text-muted);">({{ book.rating }} / 5)</span>
+            </div>
+
+            <p class="detail-desc">{{ book.description }}</p>
+
+            {% if book.pdf %}
+                {% if user.is_authenticated %}
+                <div class="mt-4 d-flex flex-wrap gap-2">
+                    <button id="show-pdf-btn" class="btn btn-lib btn-lg">
+                        <i class="bi bi-book-open me-2"></i>Read Online
+                    </button>
+                    <a href="{{ book.pdf.url }}" download class="btn btn-outline-lib btn-lg">
+                        <i class="bi bi-download me-2"></i>Download PDF
+                    </a>
+                </div>
+                {% else %}
+                <div class="login-prompt mt-4">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-lock" style="color: var(--accent-dark);"></i>
+                        <strong>Member Access Required to Read PDF</strong>
+                    </div>
+                    <p class="small mb-3" style="color: var(--text-muted);">
+                        Log in or register for free to open the digital reader and download this volume.
+                    </p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="/login/" class="btn btn-lib btn-sm">Log In</a>
+                        <a href="/register/" class="btn btn-outline-lib btn-sm">Create Free Account</a>
+                    </div>
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Distraction-Free PDF Reader ─────────────────────────────────────── -->
+    {% if book.pdf and user.is_authenticated %}
+    <div id="pdf-viewer-section" class="mt-5" style="display:none;">
+        <div class="pdf-viewer-card">
+            <div class="pdf-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <button id="pdf-prev" class="btn-pdf-ctrl" title="Previous page">
+                        <i class="bi bi-chevron-left"></i> Prev
+                    </button>
+                    <span class="pdf-page-info mx-2" id="pdf-page-info">Page 1 / 1</span>
+                    <button id="pdf-next" class="btn-pdf-ctrl" title="Next page">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button id="pdf-zoom-out" class="btn-pdf-ctrl" title="Zoom out">
+                        <i class="bi bi-zoom-out"></i>
+                    </button>
+                    <span id="pdf-zoom-label" class="pdf-zoom-text">120%</span>
+                    <button id="pdf-zoom-in" class="btn-pdf-ctrl" title="Zoom in">
+                        <i class="bi bi-zoom-in"></i>
+                    </button>
+                    <button id="pdf-fullscreen" class="btn-pdf-ctrl" title="Fullscreen">
+                        <i class="bi bi-fullscreen"></i>
+                    </button>
+                    <a href="{{ book.pdf.url }}" download class="btn-pdf-ctrl text-decoration-none" title="Download PDF">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    <button id="pdf-close" class="btn-pdf-ctrl" title="Close reader">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="pdf-canvas-wrap" id="pdf-canvas-wrap">
+                <canvas id="pdf-canvas"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<footer class="lib-footer">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-book-half me-1" style="color: var(--accent-dark);"></i><strong>BookLibrary</strong> — Digital Reading Room</span>
+        <span>&copy; 2026 All rights reserved.</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+{% if book.pdf and user.is_authenticated %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const pdfUrl = "{{ book.pdf.url }}";
+    let pdfDoc = null;
+    let currentPage = 1;
+    let scale = 1.2;
+
+    const canvas  = document.getElementById("pdf-canvas");
+    const ctx     = canvas.getContext("2d");
+    const section = document.getElementById("pdf-viewer-section");
+    const pageInfo = document.getElementById("pdf-page-info");
+    const zoomLabel = document.getElementById("pdf-zoom-label");
+
+    function renderPage(num) {
+        pdfDoc.getPage(num).then(page => {
+            const vp = page.getViewport({ scale });
+            canvas.width  = vp.width;
+            canvas.height = vp.height;
+            page.render({ canvasContext: ctx, viewport: vp });
+            pageInfo.textContent = `Page ${num} / ${pdfDoc.numPages}`;
+            zoomLabel.textContent = Math.round(scale * 100) + "%";
+        });
+    }
+
+    document.getElementById("show-pdf-btn").addEventListener("click", function () {
+        section.style.display = "block";
+        section.scrollIntoView({ behavior: "smooth" });
+        this.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Loading…';
+        this.disabled = true;
+
+        pdfjsLib.getDocument(pdfUrl).promise.then(pdf => {
+            pdfDoc = pdf;
+            renderPage(currentPage);
+            this.style.display = "none";
+        });
+    });
+
+    document.getElementById("pdf-prev").addEventListener("click", () => {
+        if (currentPage <= 1) return;
+        currentPage--;
+        renderPage(currentPage);
+    });
+
+    document.getElementById("pdf-next").addEventListener("click", () => {
+        if (!pdfDoc || currentPage >= pdfDoc.numPages) return;
+        currentPage++;
+        renderPage(currentPage);
+    });
+
+    document.getElementById("pdf-zoom-in").addEventListener("click", () => {
+        if (scale >= 3.0) return;
+        scale = Math.round((scale + 0.2) * 10) / 10;
+        renderPage(currentPage);
+    });
+
+    document.getElementById("pdf-zoom-out").addEventListener("click", () => {
+        if (scale <= 0.4) return;
+        scale = Math.round((scale - 0.2) * 10) / 10;
+        renderPage(currentPage);
+    });
+
+    document.getElementById("pdf-fullscreen").addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+            section.requestFullscreen();
+        } else {
+            document.exitFullscreen();
+        }
+    });
+
+    document.getElementById("pdf-close").addEventListener("click", () => {
+        section.style.display = "none";
+        const btn = document.getElementById("show-pdf-btn");
+        if (btn) {
+            btn.style.display = "";
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-book-open me-2"></i>Read Online';
+        }
+    });
+
+    document.addEventListener("keydown", e => {
+        if (section.style.display === "none") return;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") document.getElementById("pdf-next").click();
+        if (e.key === "ArrowLeft"  || e.key === "ArrowUp")   document.getElementById("pdf-prev").click();
+    });
+</script>
+{% endif %}
+
+</body>
+</html>

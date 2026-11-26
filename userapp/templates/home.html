@@ -1,0 +1,247 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookLibrary — Curated Digital Bookstore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=4">
+</head>
+<body>
+
+<!-- ── Navigation ──────────────────────────────────────────────────────────── -->
+<nav class="navbar navbar-expand-lg lib-navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand lib-brand" href="/">
+            <i class="bi bi-book-half lib-brand-mark"></i>BookLibrary
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav mx-auto gap-1">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">Home</a>
+                </li>
+                {% if user.is_authenticated %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.path == '/books/' %}active{% endif %}" href="/books/">Full Library</a>
+                </li>
+                {% if user.is_staff %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin-panel/">Admin Panel</a>
+                </li>
+                {% endif %}
+                {% endif %}
+            </ul>
+
+            <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+                {% if user.is_authenticated %}
+                    {% if user.is_staff %}
+                        <span class="nav-role-badge role-admin"><i class="bi bi-shield-check"></i>Admin</span>
+                    {% else %}
+                        <span class="nav-role-badge"><i class="bi bi-person-check"></i>Member</span>
+                    {% endif %}
+                    <span class="nav-user-name me-1">{{ user.first_name|default:user.username }}</span>
+                    <a href="/logout/" class="btn btn-outline-lib btn-sm">Logout</a>
+                {% else %}
+                    <a href="/login/" class="btn btn-outline-lib btn-sm">Log In</a>
+                    <a href="/register/" class="btn btn-lib btn-sm">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Editorial Hero ──────────────────────────────────────────────────────── -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="hero-eyebrow">Curated Digital Reading Room</span>
+                <h1 class="hero-title">Stories &amp; Knowledge, <span class="hero-accent">Thoughtfully Collected</span></h1>
+                <p class="hero-sub">
+                    {% if user.is_authenticated %}
+                        Explore our complete collection of {{ total_books }} curated volumes — search, filter by subject, and read anytime.
+                    {% else %}
+                        Welcome to BookLibrary. Browse our featured shelf below, or create a free member account to unlock the entire collection.
+                    {% endif %}
+                </p>
+                <form method="GET" class="hero-search-form">
+                    <div class="input-group hero-search">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" name="search" class="form-control"
+                               placeholder="Search by book title…" value="{{ search }}">
+                        <button class="btn btn-lib" type="submit">Search</button>
+                    </div>
+                </form>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="hero-quote-box">
+                    <p class="hero-quote-text">“A room without books is like a body without a soul.”</p>
+                    <div class="hero-quote-author">— Marcus Tullius Cicero</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Guest Preview Notice ────────────────────────────────────────────────── -->
+{% if guest_mode %}
+<div class="container mt-4">
+    <div class="guest-banner d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <strong><i class="bi bi-bookmark-star me-2" style="color: var(--accent-dark);"></i>Guest Preview — Showing 10 of {{ total_books }} Books</strong>
+            <span class="d-block d-md-inline ms-md-2" style="color: var(--text-muted);">
+                Register or log in to explore the complete catalog and read full PDFs.
+            </span>
+        </div>
+        <div class="d-flex gap-2 flex-shrink-0">
+            <a href="/register/" class="btn btn-lib btn-sm">Create Free Account</a>
+            <a href="/login/" class="btn btn-outline-lib btn-sm">Log In</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── Collection Grid & Category Filter ───────────────────────────────────── -->
+<div class="container mt-5 pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+            <h2 class="section-title mb-1">
+                {% if guest_mode %}Featured Preview{% else %}Library Collection{% endif %}
+                {% if search %}<small class="fs-6 fw-normal ms-2" style="color: var(--text-muted);">— results for “{{ search }}”</small>{% endif %}
+            </h2>
+        </div>
+        {% if user.is_authenticated %}
+        <a href="/books/" class="btn btn-outline-lib btn-sm">View Full Library <i class="bi bi-arrow-right ms-1"></i></a>
+        {% endif %}
+    </div>
+
+    <!-- Category Filter Strip -->
+    <div class="category-strip mb-4" id="home-category-strip">
+        <button type="button" class="cat-pill active" data-category="all">All</button>
+    </div>
+
+    <div class="section-rule"></div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if books %}
+    <div class="row g-4" id="home-book-grid">
+        {% for book in books %}
+        <div class="col-6 col-md-4 col-lg-3 book-grid-item" data-category="{{ book.category|default:'' }}">
+            <a href="/book/{{ book.id }}/" class="text-decoration-none d-block h-100">
+                <div class="book-card">
+                    <div class="book-cover">
+                        <img src="{{ book.image.url }}" alt="{{ book.title }}">
+                        {% if book.pdf %}
+                        <span class="book-badge">PDF</span>
+                        {% endif %}
+                    </div>
+                    <div class="book-info">
+                        {% if book.category %}
+                        <span class="book-category">{{ book.category }}</span>
+                        {% endif %}
+                        <h5 class="book-title">{{ book.title }}</h5>
+                        <p class="book-author">by {{ book.author_name }}</p>
+                        <div class="book-card-footer">
+                            <div class="book-rating">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= book.rating %}
+                                        <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                        <i class="bi bi-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <span class="book-read-link">Details <i class="bi bi-arrow-right"></i></span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5" style="color: var(--text-muted);">
+        <i class="bi bi-book fs-1"></i>
+        <h4 class="mt-3">No books found</h4>
+        <p>Try searching with a different title.</p>
+    </div>
+    {% endif %}
+
+    {% if guest_mode %}
+    <div class="text-center mt-5 pt-2">
+        <div class="unlock-cta">
+            <i class="bi bi-journal-bookmark fs-2 mb-3 d-block" style="color: var(--primary);"></i>
+            <h3 class="mb-2">Unlock the Complete Library</h3>
+            <p class="mb-4" style="color: var(--text-muted);">
+                Create a free membership to browse all {{ total_books }} volumes, filter by category, and read books online.
+            </p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <a href="/register/" class="btn btn-lib">Register Free</a>
+                <a href="/login/" class="btn btn-outline-lib">Member Login</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ── Footer ──────────────────────────────────────────────────────────────── -->
+<footer class="lib-footer">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-book-half me-1" style="color: var(--accent-dark);"></i><strong>BookLibrary</strong> — Digital Reading Room</span>
+        <span>&copy; 2026 All rights reserved.</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (function () {
+        const strip = document.getElementById("home-category-strip");
+        const items = document.querySelectorAll(".book-grid-item");
+        if (!strip || !items.length) return;
+
+        const categories = new Set();
+        items.forEach(item => {
+            const cat = (item.dataset.category || "").trim();
+            if (cat) categories.add(cat);
+        });
+
+        categories.forEach(cat => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cat-pill";
+            btn.dataset.category = cat;
+            btn.textContent = cat;
+            strip.appendChild(btn);
+        });
+
+        strip.addEventListener("click", function (e) {
+            const btn = e.target.closest(".cat-pill");
+            if (!btn) return;
+            strip.querySelectorAll(".cat-pill").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            const selected = btn.dataset.category;
+            items.forEach(item => {
+                if (selected === "all" || item.dataset.category === selected) {
+                    item.style.display = "";
+                } else {
+                    item.style.display = "none";
+                }
+            });
+        });
+    })();
+</script>
+</body>
+</html>

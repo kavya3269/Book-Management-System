@@ -1,0 +1,167 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — BookLibrary</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+</head>
+<body class="admin-body">
+<div class="admin-layout">
+
+    <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+    <aside class="admin-sidebar">
+        <div class="admin-brand">
+            <i class="bi bi-book-half"></i>BookLibrary
+        </div>
+        <nav class="admin-nav">
+            <a href="/admin-panel/" class="admin-nav-link active">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a href="/admin-panel/books/" class="admin-nav-link">
+                <i class="bi bi-journals"></i> Manage Books
+            </a>
+            <a href="/admin-panel/add-book/" class="admin-nav-link">
+                <i class="bi bi-plus-square"></i> Add Book
+            </a>
+            <a href="/" class="admin-nav-link">
+                <i class="bi bi-globe"></i> View Bookstore
+            </a>
+        </nav>
+        <div class="admin-nav-bottom">
+            <a href="/admin-panel/logout/" class="admin-nav-link">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- ── Main Content ────────────────────────────────────────────────────── -->
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <form method="GET" class="admin-search-form">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0" style="border-color: var(--border-strong);">
+                        <i class="bi bi-search" style="color: var(--text-muted);"></i>
+                    </span>
+                    <input type="text" name="search" class="form-control border-start-0 ps-0"
+                           placeholder="Search books by title…" value="{{ search }}">
+                </div>
+            </form>
+            <div class="d-flex align-items-center gap-3">
+                <span class="nav-role-badge role-admin"><i class="bi bi-shield-check"></i>Admin</span>
+                <span class="admin-user-label d-none d-sm-inline">
+                    {{ request.user.get_full_name|default:request.user.username }}
+                </span>
+                <a href="/admin-panel/logout/" class="btn btn-sm btn-outline-danger">Logout</a>
+            </div>
+        </header>
+
+        <div class="admin-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                <div>
+                    <h2 class="admin-page-title mb-1">Library Overview</h2>
+                    <p class="mb-0" style="color: var(--text-muted);">Summary of your catalog and recent additions.</p>
+                </div>
+                <a href="/admin-panel/add-book/" class="btn btn-lib">
+                    <i class="bi bi-plus-lg me-1"></i>Add New Book
+                </a>
+            </div>
+
+            <!-- Statistics -->
+            <div class="row g-4 mb-4">
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="bi bi-journals fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="stat-label">Total Books</p>
+                            <h3 class="stat-value">{{ total_books }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card stat-sage">
+                        <div class="stat-icon">
+                            <i class="bi bi-tags fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="stat-label">Categories</p>
+                            <h3 class="stat-value">{{ total_categories }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card stat-gold">
+                        <div class="stat-icon">
+                            <i class="bi bi-eye fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="stat-label">Total Views</p>
+                            <h3 class="stat-value">{{ total_views }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Books Table -->
+            <div class="admin-card">
+                <div class="admin-card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 font-serif fw-bold fs-4">Recent Volumes</h5>
+                    <a href="/admin-panel/books/" class="btn btn-sm btn-outline-lib">View All Books</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table admin-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Cover</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Category</th>
+                                <th>Rating</th>
+                                <th>Views</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for book in recent_books %}
+                            <tr>
+                                <td><img src="{{ book.image.url }}" alt="{{ book.title }}" class="admin-thumb"></td>
+                                <td class="fw-semibold">{{ book.title }}</td>
+                                <td>{{ book.author_name }}</td>
+                                <td>
+                                    {% if book.category %}
+                                    <span class="book-category mb-0">{{ book.category }}</span>
+                                    {% else %}
+                                    <span style="color: var(--text-muted);">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ book.rating }} / 5</td>
+                                <td>{{ book.view_count }}</td>
+                                <td class="text-end text-nowrap">
+                                    <a href="/admin-panel/update-book/{{ book.id }}/" class="btn btn-sm btn-outline-lib">
+                                        <i class="bi bi-pencil me-1"></i>Edit
+                                    </a>
+                                    <a href="/admin-panel/delete-book/{{ book.id }}/" class="btn btn-sm btn-outline-danger ms-1"
+                                       onclick="return confirm('Delete \'{{ book.title }}\'?')">
+                                        <i class="bi bi-trash me-1"></i>Delete
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="text-center py-4" style="color: var(--text-muted);">No books in the library yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
